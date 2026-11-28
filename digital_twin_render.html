@@ -926,14 +926,28 @@ function renderMessage(role, content) {
 }
 
 function formatContent(text) {
-  // Convert markdown-like formatting to HTML
-  return text
+  // Convert the twin's markdown to HTML: headings, dividers, bullets, bold, italic
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = s => esc(s)
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/\n\n/g, '</p><p>')
-    .replace(/\n/g, '<br>')
-    .replace(/^/, '<p>')
-    .replace(/$/, '</p>');
+    .replace(/\*(.*?)\*/g, '<em>$1</em>');
+  const blocks = text.replace(/\r/g, '').split(/\n{2,}/);
+  return blocks.map(block => {
+    const t = block.trim();
+    if (!t) return '';
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) {
+      return '<hr style="border:none;border-top:1px solid rgba(184,148,42,0.3);margin:14px 0">';
+    }
+    const lines = t.split('\n').map(line => {
+      const h = line.match(/^#{1,4}\s+(.*)$/);
+      if (h) return '<strong style="display:block;font-size:1.08em;margin-top:4px">' + inline(h[1]) + '</strong>';
+      if (/^(-{3,}|\*{3,})$/.test(line.trim())) return '<hr style="border:none;border-top:1px solid rgba(184,148,42,0.3);margin:14px 0">';
+      const b = line.match(/^\s*[-•]\s+(.*)$/);
+      if (b) return '&bull;&nbsp;' + inline(b[1]);
+      return inline(line);
+    });
+    return '<p>' + lines.join('<br>') + '</p>';
+  }).join('');
 }
 
 // ── Typing indicator ──────────────────────────────────────────────────────────
